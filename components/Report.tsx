@@ -56,6 +56,18 @@ export function Report({ a, onChange, onBack, onDelete }: {
   const live = (f: Finding) => f.status !== "dismissed";
   const top = [...risks, ...missing].filter(live).find((f) => f.severity === "high") ?? [...risks, ...missing].find(live);
   const quotes = a.facts.filter((f) => f.evidence && f.grounded && !f.derived);
+  // One sentence often carries several facts (employer and role from the same line),
+  // so show each line once and name every fact it backs.
+  const receipts = Array.from(
+    quotes.reduce((acc, f) => {
+      const e = f.evidence!;
+      const key = `${e.sourceId}|${e.page ?? ""}|${e.quote}`;
+      const hit = acc.get(key);
+      if (hit) hit.labels.push(f.label);
+      else acc.set(key, { id: f.id, evidence: e, labels: [f.label] });
+      return acc;
+    }, new Map<string, { id: string; evidence: NonNullable<Fact["evidence"]>; labels: string[] }>()).values(),
+  );
   const pages = a.sources.reduce((n, s) => n + s.pageCount, 0);
   const flagCount = [...risks, ...missing].filter(live).length;
 
@@ -175,10 +187,17 @@ export function Report({ a, onChange, onBack, onDelete }: {
       );
     }
     if (f.status === "not_stated") {
+      // With two documents open, "this document" is ambiguous: name the one it is missing from.
+      const many = a.sources.length > 1;
+      const which = many ? a.sources.findIndex((s) => s.id === f.sourceId) : -1;
       return (
         <div className="fact gap">
           <div className="l">{f.label}</div>
-          <div className="v missing">Not stated in this document</div>
+          <div className="v missing">
+            {which >= 0
+              ? `Not stated in ${String.fromCharCode(65 + which)} · ${a.sources[which].filename}`
+              : "Not stated in this document"}
+          </div>
           <span className="chip orange">MISSING</span>
         </div>
       );
@@ -394,11 +413,11 @@ export function Report({ a, onChange, onBack, onDelete }: {
       {quotes.length > 0 && (
         <div className="card sec">
           <details className="more">
-            <summary>The receipts · all {quotes.length} quotes</summary>
-            {quotes.map((f) => (
-              <button key={f.id} className="quote" onClick={() => setQuote(f.evidence)}>
-                <blockquote>“{f.evidence!.quote}”</blockquote>
-                <div className="cite">{f.label} · {a.sources.find((s) => s.id === f.evidence!.sourceId)?.filename}{f.evidence!.page ? `, page ${f.evidence!.page}` : ""}{f.evidence!.fuzzy ? " · matched allowing for scan errors" : ""}</div>
+            <summary>The receipts · {receipts.length} lines behind {quotes.length} facts</summary>
+            {receipts.map((r) => (
+              <button key={r.id} className="quote" onClick={() => setQuote(r.evidence)}>
+                <blockquote>“{r.evidence.quote}”</blockquote>
+                <div className="cite">{r.labels.join(" · ")} · {a.sources.find((s) => s.id === r.evidence.sourceId)?.filename}{r.evidence.page ? `, page ${r.evidence.page}` : ""}{r.evidence.fuzzy ? " · matched allowing for scan errors" : ""}</div>
               </button>
             ))}
           </details>

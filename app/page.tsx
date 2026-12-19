@@ -116,10 +116,23 @@ export default function Page() {
     }
   };
 
-  const sample = async (kind: "offer" | "message") => {
+  const samplePdf = async (path: string, name: string) => {
+    const blob = await (await fetch(path)).blob();
+    return { file: new File([blob], name, { type: "application/pdf" }), name };
+  };
+
+  const sample = async (kind: "offer" | "message" | "compare") => {
     if (kind === "message") return run([{ text: SAMPLE_MESSAGE, name: "Forwarded message (sample)" }], "message", "");
-    const blob = await (await fetch("/samples/offer-letter.pdf")).blob();
-    return run([{ file: new File([blob], "Offer letter (sample).pdf", { type: "application/pdf" }), name: "Offer letter (sample).pdf" }], null, "");
+    if (kind === "compare") {
+      // Two offers at once: the side-by-side is the hardest thing to discover,
+      // because it needs two uploads before you ever see it.
+      const [a, b] = await Promise.all([
+        samplePdf("/samples/offer-letter.pdf", "Offer A (sample).pdf"),
+        samplePdf("/samples/offer-letter-b.pdf", "Offer B (sample).pdf"),
+      ]);
+      return run([a, b], "job_offer", "I have both of these and can only take one.");
+    }
+    return run([await samplePdf("/samples/offer-letter.pdf", "Offer letter (sample).pdf")], null, "");
   };
 
   return (

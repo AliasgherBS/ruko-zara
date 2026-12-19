@@ -14,7 +14,7 @@ const MAX_FILE = 15 * 1024 * 1024;
 
 export function Home(props: {
   onRun: (items: Picked[], decisionType: DecisionType | null, context: string) => void;
-  onSample: (kind: "offer" | "message") => void;
+  onSample: (kind: "offer" | "message" | "compare") => void;
   onOpen: (id: string) => void;
   history: HistItem[];
   error: string | null;
@@ -117,6 +117,7 @@ export function Home(props: {
           <div className="chips">
             <button className="sample" onClick={() => props.onSample("offer")}><b>Try</b> a job offer</button>
             <button className="sample" onClick={() => props.onSample("message")}><b>Try</b> a sketchy message</button>
+            <button className="sample" onClick={() => props.onSample("compare")}><b>Compare</b> two offers</button>
           </div>
           <button className="pill fill big" onClick={run}>Check it first →</button>
         </div>
