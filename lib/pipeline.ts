@@ -140,7 +140,7 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
       analysis.title = `${DECISION_LABELS[analysis.decisionType]} review`;
     }
   } catch (e) {
-    return fail("Extract", e instanceof StageFailed ? "The model could not classify this document." : String(e));
+    return fail("Extract", e instanceof StageFailed ? `The model could not classify this document. (${e.message.slice(0, 200)})` : String(e));
   }
   const checklist = checklistFor(analysis.decisionType);
   stage("Extract", "running", `${DECISION_LABELS[analysis.decisionType]}: reading the terms`);
@@ -163,7 +163,7 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
     }));
     for (const r of results) raw.push(...r);
   } catch (e) {
-    return fail("Extract", e instanceof StageFailed ? "Fact extraction failed after three tries." : String(e));
+    return fail("Extract", e instanceof StageFailed ? `Fact extraction failed after three tries. (${e.message.slice(0, 200)})` : String(e));
   }
   stage("Extract", "done", `${raw.filter((f) => f.status === "present").length} terms found`);
 
