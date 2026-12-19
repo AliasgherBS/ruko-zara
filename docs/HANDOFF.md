@@ -353,7 +353,7 @@ The form, field by field. Three are required:
 | Demo video | no | 2 to 3 minutes, shorter is better. It plays on the team's screen on the train, so it wants to be landscape. The existing vertical reel does not fit this slot well (see below). |
 | Code repository | no | `https://github.com/AliasgherBS/ruko-zara` — public, with history from Thu 17 Dec 10 PM. |
 | Who would pay for this, and how much? | no | Read for the "Shut up and take my money" category. The honest answer is not the job seeker: it is people who read documents repeatedly — freelancers on client contracts, SMEs on supplier agreements, property agents on society files. |
-| Notes for the judges | no | `No login needed. Press "Try a job offer" or "Try a sketchy message" for a full review in about 30 seconds. Every flag links to the exact line it came from — tap a page tag. Upload two offers at once to get a side-by-side.` |
+| Notes for the judges | no | `No login needed. Press "Try a job offer", "Try a sketchy message" or "Compare two offers" for a full review in about 30 seconds. Every flag links to the exact line it came from — tap a page tag. Nothing is stored on our side: PDFs are read in your browser and reports stay on your device.` |
 
 **Pics or it didn't happen** (separate box, lower down): three daily clips, 20 to 30 seconds each, filmed
 on a phone, no editing, posted to YouTube (Unlisted or Public, never Private), Instagram (a post or reel
@@ -367,3 +367,40 @@ Judging: Execution 30, Problem and market 20, Originality 20, Design 20, Potenti
 Before submitting, the dashboard asks you to open the live link in a private window and on a phone. Both
 were checked on Dec 20: a fresh browser with no stored reports works, and the phone layout holds at
 375 px with no sideways scroll.
+
+### What was tested live on production, Dec 20
+
+Every input path and every guardrail, in a browser and against the API. Nothing below is inferred.
+
+| Path | Result |
+|---|---|
+| Job offer sample | 4 flags, 18 quotes matched, ~30 s |
+| Sketchy message sample | 4 flags, 3 of them high, no "toned down" verdicts |
+| Compare two offers (one click) | 13-row side-by-side, 33 quotes matched, gaps named by document |
+| Phone photo of a page | Read correctly from a tilted, warm, blurred shot; honesty banner shown |
+| Pasted text, type picker set to Rental | 5 flags, quotes cited by clause number |
+| Pasted bill, type left on "Work it out for me" | Classified as Bill unaided; computed the Rs 346 late increase and PKR 18,000/year; caught the auto-renewing add-on; flagged Rs 3,745 of the total as unexplained |
+| Ask a question the document can't answer | Said so plainly instead of guessing |
+| Junk text ("asdf lorem banana") | 0 quotes matched, every field "not stated", nothing invented |
+| Oversized noise image | Refused: "We couldn't find readable text in that." |
+| Fresh browser, no stored data | Full review in ~28 s |
+| Phone at 375 px | No sideways scroll |
+
+Guardrails, checked with curl against production:
+
+| Guard | Result |
+|---|---|
+| Request with no `Origin` | 403 |
+| Request from another site's origin | 403 |
+| Fifth `/api/transcribe` call in a minute (cap 4) | 429, "Easy, one at a time." |
+| Body over the 400 KB review cap | 413 |
+| `/api/voice` without a Groq key | 404, and the mic falls back to the browser's own speech recognition |
+
+Reading one page as a picture costs **1,875 input and 326 output tokens** on `gpt-6-luna`, about 1.6 s
+(measured, from the transcribe log). An unreadable image costs the input tokens and returns 17 output
+tokens rather than inventing text. One picture per page, up to four at a time.
+
+Two known rough edges, both left as they are: the model works out a percentage rent rise itself rather
+than code doing it (the figure was right, but it carries no "worked out by Ruko Zara" tag), and a gap
+finding can still come back "toned down" when the verifier wants the document to prove its own absence.
+Neither invents anything; both are conservative in the reader's favour.
