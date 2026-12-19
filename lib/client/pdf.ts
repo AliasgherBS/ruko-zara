@@ -7,7 +7,7 @@ let lib: PdfJs | null = null;
 async function pdfjs(): Promise<PdfJs> {
   if (lib) return lib;
   lib = await import("pdfjs-dist");
-  lib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+  lib.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
   return lib;
 }
 
