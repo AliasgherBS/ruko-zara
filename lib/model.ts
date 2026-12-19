@@ -36,10 +36,12 @@ export const PROVIDER: Provider = AVAILABLE[0];
 // gpt-6.1-terra (for gpt-5-mini) and gpt-6-luna (for gpt-5-nano). To keep cost low, only the two
 // steps that decide quality (pulling facts out, finding the catches) use terra; the rest use luna.
 const OPENAI_BY_STAGE: Record<string, string> = { Extract: "gpt-6.1-terra", Analyse: "gpt-6.1-terra" };
+// OpenRouter still serves openai/gpt-5-mini, but OpenAI retired it, so it could stop
+// answering without notice. The backup leads with gemini-2.5-flash, which is current.
 const DEFAULTS: Record<Provider, [string, string]> = {
   openai: ["gpt-6-luna", "gpt-6-luna"],
-  openrouter: ["openai/gpt-5-mini", "google/gemini-2.5-flash"],
-  gateway: ["google/gemini-3-flash", "openai/gpt-5-mini"],
+  openrouter: ["google/gemini-2.5-flash", "openai/gpt-5-mini"],
+  gateway: ["google/gemini-3-flash", "google/gemini-2.5-flash"],
 };
 const FALLBACK_PROVIDER: Provider = AVAILABLE[1] ?? PROVIDER;
 /** RZ_MODEL / RZ_FALLBACK_MODEL in the environment override everything. */
@@ -75,6 +77,12 @@ export const gatewayAdapter: ModelAdapter = {
     // gpt-6 family takes "none"; gpt-5 family took "minimal".
     const effort = /gpt-[6-9]/.test(model) ? "none" : "minimal";
     const sampling = !isReasoning || effort === "none";
+    // NOTE: generateObject is deprecated in AI SDK v7 (replaced by generateText with
+    // `output: Output.object({ schema })`). The swap was written and type-checked on
+    // Dec 20, then reverted unshipped: the API keys live only in Vercel's Production
+    // environment, so neither a preview deploy nor a local run could prove the new
+    // call works against OpenAI and OpenRouter. Deprecated-but-working beat untested
+    // during judging. Do it first after the hackathon, and test a real review.
     const res = await generateObject({
       model: resolve(p, model),
       schema,
