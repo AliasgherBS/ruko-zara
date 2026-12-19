@@ -1,0 +1,51 @@
+# Ruko Zara
+
+**Think twice. Know better.**
+
+Before you sign, buy, accept or reply, drop the document into Ruko Zara. It shows what the document says, what it leaves out, and what to ask, with the exact line behind every flag.
+
+Built for the Banao Express (17 to 20 December 2026) by team Aalo'es.
+
+## What it does
+
+1. **Share**: a PDF, a screenshot or photo, or pasted text (an offer letter, a bill, a rental agreement, a forwarded message).
+2. **Understand**: it works out what kind of decision this is and reads the terms that matter for that kind of decision.
+3. **Check**: every quote the model returns is searched for in your document by code. Anything it can't find is never shown as a fact.
+4. **Explain**: a decision report with what we found, key risks, missing information and questions you can send as written.
+5. **Decide**: confirm, edit or dismiss any finding. Ruko Zara never decides, signs, pays or replies for you.
+
+## How it works
+
+```
+INGEST → NORMALISE → EXTRACT → RESOLVE → ANALYSE → VERIFY → REPORT
+          (code)      (model)    (code)    (model)   (model)   (code)
+```
+
+- **Extract** (model, temperature 0) reads one document and returns typed facts, each with a verbatim quote. Terms the checklist expects but the document doesn't contain come back as `not_stated`.
+- **Resolve** (code) runs `ground()` on every quote against the stored text, with a strict fuzzy fallback for scan errors (`lib/ground.ts`). Money, schedules and durations are parsed by code, and derived values such as annual pay and weekly hours are computed and labelled as derived (`lib/parse.ts`). When the model says a term is missing but code finds the word in the document, the row says so instead of calling it missing.
+- **Analyse** (model) sees only the checked facts, never the document, so instructions hidden in a document don't reach it. Every finding must cite at least one fact id, or it is dropped.
+- **Verify** (model, adversarial) checks each finding against its own quotes. Overstated findings are softened, unsupported ones are moved to a collapsed "unverified" group, and miscited ones are removed.
+- **Report** (code) orders by severity and enforces calibrated language: no "scam", "fraud", "you should" or "safe to sign".
+
+Model calls go through one adapter (`lib/model.ts`) with a validate-and-retry loop. The last retry goes to a second provider. Every attempt is logged and shown under "How this was checked".
+
+## Privacy
+
+- PDFs are read in the browser with pdf.js. Only the text is sent for analysis. Images are sent once to be read, then discarded.
+- Nothing is stored on a server. Reports are saved in the browser on your device, and can be deleted from the report page.
+- Document text is never written to server logs.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # needs AI Gateway access (deployed on Vercel, or AI_GATEWAY_API_KEY locally)
+RZ_FIXTURES=1 npm run dev   # local UI work with canned replies for the bundled sample letter only
+npm test           # grounding and parsing tests
+```
+
+Models are set with `RZ_MODEL` and `RZ_FALLBACK_MODEL`.
+
+## Samples
+
+`public/samples/offer-letter.pdf` is a fictional offer letter used for the demo. It deliberately has no overtime clause.
