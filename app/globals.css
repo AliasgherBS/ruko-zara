@@ -147,7 +147,7 @@ textarea.paste { width: 100%; min-height: 116px; border: 0; border-radius: 18px;
 .sec h2 { font-size: 13px; font-family: var(--mono); letter-spacing: .14em; text-transform: uppercase; margin: 0 0 6px; color: var(--deep-blue); display: flex; gap: 8px; align-items: baseline; }
 .sec h2 .count { color: var(--orange); }
 .sec .sub { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
-.fact { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 0; border-top: 1px solid var(--line); align-items: center; }
+.fact { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 14px 0; border-top: 1px solid var(--line); align-items: center; }
 .fact:first-of-type { border-top: 0; }
 .fact .l { font-size: 13px; color: var(--muted); font-weight: 600; }
 .fact .v { font-weight: 800; letter-spacing: -0.02em; font-size: 19px; line-height: 1.25; grid-column: 1; overflow-wrap: anywhere; }
@@ -187,7 +187,7 @@ details.more[open] > summary::before { content: "– "; }
 .q { display: flex; gap: 12px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
 .q:first-of-type { border-top: 0; }
 .q .qn { font-family: var(--mono); color: var(--orange); font-weight: 700; font-size: 13px; padding-top: 3px; }
-.q .qt { flex: 1; font-size: 16px; line-height: 1.5; }
+.q .qt { flex: 1; min-width: 0; font-size: 16px; line-height: 1.5; }
 .q.dismissed { opacity: .4; }
 
 .unver { opacity: .6; }
@@ -235,3 +235,16 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
   .rhead { background: #fff; color: var(--ink); border: 2px solid var(--ink); }
   details > *:not(summary) { display: block !important; }
 }
+
+/* Small screens: page tag sits under the value, nothing pushes the page wider */
+@media (max-width: 560px) {
+  .fact { grid-template-columns: minmax(0, 1fr); }
+  .fact .chip { grid-row: auto; grid-column: 1; justify-self: start; margin-top: 6px; }
+  .finding .fx, .finding .fe, .finding .fa, .vreason { margin-left: 0; }
+  .tally b { font-size: 22px; }
+  .tally span { font-size: 10px; letter-spacing: .04em; }
+}
+.fact .chip { max-width: min(100%, 320px); }
+.card > details.more:only-child > summary { padding: 0; }
+.card > details.more:only-child[open] > summary { padding-bottom: 8px; }
+html, body { overflow-x: clip; }

@@ -24,3 +24,10 @@ export function containsBanned(text: string): boolean {
   const t = text.toLowerCase();
   return BANNED.some((b) => new RegExp(`\\b${b}\\b`).test(t));
 }
+
+/** "Please confirm X?" -> "Please confirm X." ; keeps real questions as questions. */
+export function tidyQuestion(text: string): string {
+  const t = text.trim();
+  if (/^(please|kindly)\b/i.test(t) && t.endsWith("?")) return t.slice(0, -1).trimEnd() + ".";
+  return t;
+}

@@ -58,3 +58,9 @@ test("calibrate: softens banned words without mangling phrases", () => {
   assert.equal(calibrate("This looks like a scam message.")!.text, "This looks like a suspicious message.");
   assert.equal(calibrate("It is safe to sign."), null);
 });
+
+import { tidyQuestion } from "../lib/language.ts";
+test("tidyQuestion turns a polite request into a sentence", () => {
+  assert.equal(tidyQuestion("Please confirm the leave days?"), "Please confirm the leave days.");
+  assert.equal(tidyQuestion("Could you confirm the leave days?"), "Could you confirm the leave days?");
+});

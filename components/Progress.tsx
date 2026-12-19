@@ -41,7 +41,7 @@ export function Progress({ states, filename, startedAt }: { states: Record<Stage
             })}
           </ol>
           <div className="bar" aria-hidden><i style={{ width: `${Math.max(4, (done / STAGES.length) * 100)}%` }} /></div>
-          <div className="elapsed">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")} · {current ? WHAT[current].toLowerCase() : "starting"} · most reviews take about a minute</div>
+          <div className="elapsed">{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")} · {current ? WHAT[current].toLowerCase() : "starting"}{secs < 60 ? " · most reviews take about a minute" : secs < 120 ? " · almost there" : " · a long one, still going"}</div>
         </div>
       </div>
     </div>

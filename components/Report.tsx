@@ -56,7 +56,6 @@ export function Report({ a, onChange, onBack, onDelete }: {
   const live = (f: Finding) => f.status !== "dismissed";
   const top = [...risks, ...missing].filter(live).find((f) => f.severity === "high") ?? [...risks, ...missing].find(live);
   const quotes = a.facts.filter((f) => f.evidence && f.grounded && !f.derived);
-  const gaps = a.facts.filter((f) => f.status === "not_stated" && !f.mentionedButUnclear);
   const pages = a.sources.reduce((n, s) => n + s.pageCount, 0);
   const flagCount = [...risks, ...missing].filter(live).length;
 
@@ -252,7 +251,7 @@ export function Report({ a, onChange, onBack, onDelete }: {
         )}
         <div className="tally">
           <div className="o"><b>{risks.filter(live).length}</b><span>Watch out</span></div>
-          <div className="o"><b>{gaps.length}</b><span>Not stated</span></div>
+          <div className="o"><b>{missing.filter(live).length}</b><span>Not stated</span></div>
           <div><b>{quotes.length}</b><span>Quotes matched</span></div>
         </div>
         <div className="meta">

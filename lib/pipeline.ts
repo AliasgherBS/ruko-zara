@@ -2,7 +2,7 @@ import { callStage, StageFailed } from "./model";
 import { ground, pageForOffset } from "./ground";
 import { parseMoney, annualise, formatMoney, parseSchedule, parseDuration, minutesToClock } from "./parse";
 import { checklistFor, type ChecklistItem } from "./checklists";
-import { calibrate } from "./language";
+import { calibrate, tidyQuestion } from "./language";
 import { CLASSIFIER_SYSTEM, EXTRACTOR_SYSTEM, ANALYST_SYSTEM, VERIFIER_SYSTEM, documentBlock } from "./prompts";
 import { ClassifySchema, ExtractSchema, AnalyseSchema, VerifySchema } from "./schemas";
 import type {
@@ -346,6 +346,14 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
       severity: raw.severity, confidence: Math.max(0, Math.min(1, raw.confidence)),
       factIds: [...new Set(factIds)], evidence: [], verdict: null, verdictReason: null, status: "needs_review",
     });
+  }
+  // Tidy questions ("Please confirm ...?" reads oddly) and drop a gap that only repeats a risk.
+  for (const f of findings) if (f.category === "question") f.title = tidyQuestion(f.title);
+  const riskSets = findings.filter((f) => f.category === "risk" || f.category === "contradiction").map((f) => new Set(f.factIds));
+  for (let i = findings.length - 1; i >= 0; i--) {
+    const f = findings[i];
+    if (f.category !== "missing_info") continue;
+    if (riskSets.some((r) => f.factIds.every((id) => r.has(id)))) findings.splice(i, 1);
   }
   const vl = calibrate(analysed.verdictLine);
   analysis.verdictLine = clip(vl?.text || "Clarify key terms before deciding", 80);
