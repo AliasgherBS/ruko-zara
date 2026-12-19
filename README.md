@@ -1,6 +1,6 @@
 # Ruko Zara
 
-**Think twice. Know better.**
+**Read it before you say yes.**
 
 Before you sign, buy, accept or reply, drop the document into Ruko Zara. It shows what the document says, what it leaves out, and what to ask, with the exact line behind every flag.
 
@@ -28,6 +28,21 @@ INGEST → NORMALISE → EXTRACT → RESOLVE → ANALYSE → VERIFY → REPORT
 - **Report** (code) orders by severity and enforces calibrated language: no "scam", "fraud", "you should" or "safe to sign".
 
 Model calls go through one adapter (`lib/model.ts`) with a validate-and-retry loop. The last retry goes to a second provider. Every attempt is logged and shown under "How this was checked".
+
+## Also in the box
+
+- **Compare two offers:** drop in two documents and get a side-by-side table, with differences and gaps highlighted.
+- **Ask about the document:** answers come only from the checked facts, with citations, and it says so when the document doesn't answer.
+- **Voice:** dictate with the browser's own speech recognition. If `GROQ_API_KEY` is set, browsers without it can record a voice note that Whisper transcribes.
+- **Share what it caught:** one tap shares or copies a short summary. Reports also print to PDF.
+
+## Guardrails
+
+- Every model endpoint only accepts requests from the app's own pages (Origin and Sec-Fetch-Site checks).
+- Inputs are validated with zod: at most 3 documents and 60,000 characters per review, 4 images per read, 300-character questions.
+- Per-IP limits per minute and per hour, a cap on concurrent model calls per instance, and a daily ceiling (`RZ_DAILY_LIMIT`).
+- These limits live in memory, so they reset when a new server instance starts. The hard stop is the monthly budget on the model provider's dashboard.
+- Ask can't be used as a general chatbot: it only receives the report's checked facts and refuses anything else.
 
 ## Privacy
 

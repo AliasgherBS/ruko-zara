@@ -17,7 +17,7 @@ export type PipelineInput = {
   userContext?: string | null;
 };
 
-export const LIMITS = { maxSources: 3, maxCharsPerSource: 120_000, maxPages: 40 };
+export const LIMITS = { maxSources: 3, maxCharsPerSource: 60_000, maxPages: 40 };
 
 const SEV_ORDER: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 const SOFTER: Record<Severity, Severity> = { high: "medium", medium: "low", low: "low" };
@@ -39,7 +39,7 @@ export function fullText(src: Source): string {
   return src.pages.map((p) => p.text).join("\n\n");
 }
 
-function chunkPages(src: Source, maxChars = 45_000): SourceText[][] {
+function chunkPages(src: Source, maxChars = 30_000): SourceText[][] {
   const chunks: SourceText[][] = [];
   let cur: SourceText[] = [];
   let size = 0;

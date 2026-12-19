@@ -35,7 +35,7 @@ export async function readPdf(file: File): Promise<{ pages: { page: number; text
   if (chars / Math.max(1, pages.length) > 40) return { pages };
   // Scanned PDF: render pages to images for the model to read.
   const scannedImages: string[] = [];
-  for (let i = 1; i <= Math.min(doc.numPages, 6); i++) {
+  for (let i = 1; i <= Math.min(doc.numPages, 4); i++) {
     const page = await doc.getPage(i);
     const vp = page.getViewport({ scale: 1.6 });
     const canvas = document.createElement("canvas");

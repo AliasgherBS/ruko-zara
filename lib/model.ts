@@ -52,7 +52,7 @@ function resolve(provider: Provider, model: string): LanguageModel {
 }
 
 // Output caps keep every call cheap even if a model rambles (reasoning tokens count too).
-const MAX_OUT: Record<string, number> = { Classify: 2000, Extract: 12000, Analyse: 9000, Verify: 6000, Ask: 3000, Normalise: 10000 };
+const MAX_OUT: Record<string, number> = { Classify: 1500, Extract: 8000, Analyse: 7000, Verify: 5000, Ask: 1500, Normalise: 8000 };
 
 export const gatewayAdapter: ModelAdapter = {
   async complete({ model, system, user, schema, temperature, stage, provider }) {

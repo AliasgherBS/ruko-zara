@@ -3,11 +3,12 @@ import { useCallback, useEffect, useState } from "react";
 import { Home, SAMPLE_MESSAGE, type Picked } from "@/components/Home";
 import { Progress, type StageState } from "@/components/Progress";
 import { Report } from "@/components/Report";
+import { Mark } from "@/components/Logo";
 import { readPdf, imageToDataUrl } from "@/lib/client/pdf";
 import { listAnalyses, getAnalysis, saveAnalysis, deleteAnalysis } from "@/lib/client/store";
 import { STAGES, type Analysis, type DecisionType, type StageName, type StreamEvent } from "@/lib/types";
 
-type View = { kind: "home" } | { kind: "running"; name: string } | { kind: "report"; a: Analysis };
+type View = { kind: "home" } | { kind: "running"; name: string; startedAt: number } | { kind: "report"; a: Analysis };
 
 const freshStages = () => Object.fromEntries(STAGES.map((s) => [s, { status: "pending" }])) as Record<StageName, StageState>;
 
@@ -47,7 +48,7 @@ export default function Page() {
   const run = async (items: Picked[], decisionType: DecisionType | null, userContext: string) => {
     setError(null);
     setStages(freshStages());
-    setView({ kind: "running", name: items.map((i) => i.name).join(", ") });
+    setView({ kind: "running", name: items.map((i) => i.name).join(" + "), startedAt: Date.now() });
     window.scrollTo(0, 0);
     try {
       mark("Ingest", { status: "running" });
@@ -63,13 +64,17 @@ export default function Page() {
             mark("Normalise", { status: "running", detail: "Scanned PDF: reading the page images" });
             sources.push({ id, filename: f.name, kind: "pdf", transcribed: true, pages: await transcribe(r.scannedImages) });
           } else sources.push({ id, filename: f.name, kind: "pdf", pages: r.pages });
-        } else if (/^image\//.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name)) {
+        } else if (/^image\/(png|jpe?g|webp)$/.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name)) {
           mark("Normalise", { status: "running", detail: "Reading the image" });
           sources.push({ id, filename: f.name, kind: "image", transcribed: true, pages: await transcribe([await imageToDataUrl(f)]) });
         } else {
           sources.push({ id, filename: f.name, kind: "text", pages: [{ page: 1, text: (await f.text()).slice(0, 100_000) }] });
         }
       }
+      const total = sources.reduce((n, s) => n + s.pages.reduce((m, p) => m + p.text.length, 0), 0);
+      if (total > 60_000) throw new Error("That's longer than one review can take, about 25 pages. Try the pages that matter most.");
+      if (total < 40) throw new Error("We couldn't find readable text in that. Try a clearer file, or paste the text.");
+      mark("Normalise", { status: "done" });
       const res = await fetch("/api/analyses", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sources, decisionType, userContext }),
@@ -121,14 +126,14 @@ export default function Page() {
     <main className="wrap">
       <div className="topbar noprint">
         <button className="wordmark" onClick={() => { location.hash = ""; setView({ kind: "home" }); }} aria-label="Ruko Zara home">
-          <img src="/icon.svg" alt="" width={34} height={34} />
-          <span>RUKO ZARA</span>
+          <Mark size={34} />
+          <span>Ruko Zara</span>
         </button>
-        <span className="mono" style={{ color: "var(--cream)", fontSize: 12, opacity: .8 }}>THINK TWICE. KNOW BETTER.</span>
+        {view.kind === "report" && <button className="toplink" onClick={() => { location.hash = ""; setView({ kind: "home" }); }}>New check</button>}
       </div>
 
       {view.kind === "home" && <Home onRun={run} onSample={sample} onOpen={(id) => { location.hash = `r=${id}`; }} history={history} error={error} />}
-      {view.kind === "running" && <Progress states={stages} filename={view.name} />}
+      {view.kind === "running" && <Progress states={stages} filename={view.name} startedAt={view.startedAt} />}
       {view.kind === "report" && (
         <Report
           a={view.a}
@@ -139,8 +144,8 @@ export default function Page() {
       )}
 
       <p className="foot noprint">
-        Ruko Zara describes and flags. It is not a lawyer, doctor or financial adviser, and it never signs, pays, replies or decides for you.<br />
-        Built for the Banao Express by team Aalo'es.
+        Ruko Zara describes and flags. It isn&apos;t a lawyer or a financial adviser, and it never signs, pays, replies or decides for you.<br />
+        Made in 72 hours for the Banao Express by team Aalo&apos;es · <a href="https://github.com/AliasgherBS/ruko-zara" target="_blank" rel="noreferrer">Source</a>
       </p>
     </main>
   );
