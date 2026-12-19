@@ -2,7 +2,7 @@ import type { DecisionType } from "./types";
 
 // Expected terms per decision type. A good checklist is what makes
 // "missing information" specific instead of generic (spec §15).
-export type ChecklistItem = { key: string; label: string; kind?: "money" | "schedule" | "duration"; terms?: string[] };
+export type ChecklistItem = { key: string; label: string; kind?: "money" | "schedule" | "duration"; terms?: string[]; hint?: string };
 
 export const CHECKLISTS: Record<DecisionType, ChecklistItem[]> = {
   job_offer: [
@@ -10,10 +10,10 @@ export const CHECKLISTS: Record<DecisionType, ChecklistItem[]> = {
     { key: "job_title", label: "Role" },
     { key: "salary", label: "Salary", kind: "money" },
     { key: "schedule", label: "Schedule", kind: "schedule" },
-    { key: "overtime_policy", label: "Overtime policy", terms: ["overtime", "extra hours", "additional hours"] },
+    { key: "overtime_policy", label: "Overtime policy", hint: "present ONLY if the document says how extra hours are paid or compensated; a line saying extra hours may be required is not an overtime policy (record it as extra_hours)" },
     { key: "probation_period", label: "Probation", kind: "duration", terms: ["probation"] },
-    { key: "notice_period", label: "Notice period", kind: "duration", terms: ["notice"] },
-    { key: "annual_leave", label: "Paid leave", terms: ["leave", "holiday", "vacation"] },
+    { key: "notice_period", label: "Notice period", kind: "duration", terms: ["notice"], hint: "the notice YOU must give; record the employer's notice separately as employer_notice" },
+    { key: "annual_leave", label: "Paid leave", terms: ["leave", "holiday", "vacation"], hint: "the number of paid leave days, or the text that stands in for it" },
     { key: "benefits", label: "Benefits", terms: ["medical", "insurance", "benefit", "provident", "eobi"] },
     { key: "start_date", label: "Start date" },
     { key: "work_location", label: "Work location" },

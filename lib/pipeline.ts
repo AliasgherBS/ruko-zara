@@ -71,6 +71,20 @@ function normaliseValue(key: string, item: ChecklistItem | undefined, raw: strin
   return null;
 }
 
+function humanLabel(s: string): string {
+  const t = s.includes("_") || /^[a-z0-9 ]+$/.test(s) ? s.replace(/_/g, " ").trim() : s.trim();
+  return (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 60);
+}
+
+/** Cut at a word boundary, never mid-word. */
+function clip(s: string, n: number): string {
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n);
+  return cut.slice(0, Math.max(cut.lastIndexOf(" "), n * 0.6)).replace(/[,;:\s]+$/, "");
+}
+
+const stripIds = (s: string) => s.replace(/\s*\((?:f\d+(?:,\s*)?)+\)/g, "").replace(/\s{2,}/g, " ").trim();
+
 export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) => void): Promise<Analysis> {
   const runs: RunLog[] = [];
   const log = (r: RunLog) => runs.push(r);
@@ -135,7 +149,7 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
       const c = await callStage({ stage: "Classify", system: CLASSIFIER_SYSTEM, user: documentBlock("intake", [{ page: 1, text: head }]), schema: ClassifySchema, temperature: 0 }, log);
       analysis.decisionType = c.decisionType;
       const cal = calibrate(c.title);
-      analysis.title = cal?.text || `${DECISION_LABELS[c.decisionType]} review`;
+      analysis.title = clip(cal?.text || `${DECISION_LABELS[c.decisionType]} review`, 40);
     } else {
       analysis.title = `${DECISION_LABELS[analysis.decisionType]} review`;
     }
@@ -154,7 +168,7 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
         `Decision type: ${analysis.decisionType}`,
         analysis.userContext ? `User context (from the user, not the document): ${analysis.userContext}` : "",
         `Checklist of fields to return (every one, using not_stated when absent):`,
-        ...checklist.map((c) => `- ${c.key}: ${c.label}`),
+        ...checklist.map((c) => `- ${c.key}: ${c.label}${c.hint ? ` (${c.hint})` : ""}`),
         "",
         documentBlock(src.id, pages),
       ].filter(Boolean).join("\n");
@@ -192,7 +206,7 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
 
     const fact: Fact = {
       id: "", analysisId: analysis.id, sourceId: src.id, key,
-      label: (item?.label ?? f.label ?? key).slice(0, 60),
+      label: humanLabel(item?.label ?? f.label ?? key),
       valueRaw: f.valueRaw?.slice(0, 400) ?? null,
       valueNorm: null,
       status: f.status,
@@ -260,7 +274,8 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
   for (const f of facts) {
     if (!f.grounded || f.status !== "present" || !f.valueNorm) continue;
     const v = f.valueNorm as Record<string, unknown>;
-    if ("amount" in v && "period" in v) {
+    const fromChecklist = checklist.some((c) => c.key === f.key);
+    if ("amount" in v && "period" in v && fromChecklist) {
       const a = annualise(v as never);
       if (a) {
         derived.push({
@@ -271,7 +286,7 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
         });
       }
     }
-    if ("weeklyHours" in v) {
+    if ("weeklyHours" in v && !derived.some((d) => d.key === "weekly_hours")) {
       const s = v as { days: string[]; hoursPerDay: number; weeklyHours: number; startMin: number; endMin: number };
       derived.push({
         id: nextId(), analysisId: analysis.id, sourceId: f.sourceId, key: "weekly_hours", label: "Weekly hours",
@@ -323,7 +338,7 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
   for (const raw of analysed.findings) {
     const factIds = raw.factIds.filter((id) => validIds.has(id));
     if (!factIds.length) continue; // a claim with no provenance does not exist
-    const t = calibrate(raw.title), e = calibrate(raw.explanation);
+    const t = calibrate(stripIds(raw.title)), e = calibrate(stripIds(raw.explanation));
     if (!t || !e) continue;
     findings.push({
       id: `F${++k}`, analysisId: analysis.id, category: raw.category,
@@ -333,7 +348,7 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
     });
   }
   const vl = calibrate(analysed.verdictLine);
-  analysis.verdictLine = (vl?.text || "Clarify key terms before deciding").slice(0, 90);
+  analysis.verdictLine = clip(vl?.text || "Clarify key terms before deciding", 80);
   for (const f of findings) {
     f.evidence = f.factIds.map((id) => facts.find((x) => x.id === id)?.evidence).filter((e): e is Evidence => !!e);
   }
@@ -359,7 +374,7 @@ export async function runPipeline(input: PipelineInput, emit: (e: StreamEvent) =
       if (!f) continue;
       f.verdict = verdict.verdict;
       const r = calibrate(verdict.reason);
-      f.verdictReason = r?.text.slice(0, 300) ?? null;
+      f.verdictReason = r ? stripIds(r.text).slice(0, 300) : null;
     }
     analysis.verifierRan = true;
     stage("Verify", "done", `${findings.filter((f) => f.verdict === "supported").length} of ${findings.length} supported`);
