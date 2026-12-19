@@ -51,3 +51,10 @@ test("duration", () => {
   assert.deepEqual(parseDuration("one (1) month’s written notice"), { value: 1, unit: "month", days: 30 });
   assert.equal(parseDuration("3 months probation")!.days, 90);
 });
+
+import { calibrate } from "../lib/language.ts";
+test("calibrate: softens banned words without mangling phrases", () => {
+  assert.equal(calibrate("This could enable identity fraud.")!.text, "This could enable identity theft.");
+  assert.equal(calibrate("This looks like a scam message.")!.text, "This looks like a suspicious message.");
+  assert.equal(calibrate("It is safe to sign."), null);
+});

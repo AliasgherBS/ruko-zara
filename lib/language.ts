@@ -1,5 +1,7 @@
 // Calibrated language, enforced in code (spec §11).
 const SOFTEN: [RegExp, string][] = [
+  [/\bidentity fraud\b/gi, "identity theft"],
+  [/\b(a |an )?(scam|fraud)(ster)?s? (message|text|link|call)\b/gi, "$1suspicious $4"],
   [/\b(scam|fraud(ulent)?)\b/gi, "suspicious"],
   [/\bfake\b/gi, "unverified"],
   [/\byou should\b/gi, "it may be worth it to"],

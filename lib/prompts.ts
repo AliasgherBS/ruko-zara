@@ -67,6 +67,9 @@ RULES
    "unverified", "potentially costly", "worth confirming".
 6. Questions must be phrased so the user can send them as written, in the first person,
    politely, as a single sentence ending in a question mark. Put the question itself in title.
+   When the decision type is message, the sender may not be who they claim, so write the
+   questions for the user to ask the real organisation through a contact they already trust
+   (for example "Has PayKar asked customers to verify through this link?").
 7. Write 3 to 6 questions, and only the risks and gaps that matter. Quality over quantity.
 8. Never mention fact ids (like f4) in titles or explanations; the app shows the evidence.
    Keep explanations to one or two short sentences.
