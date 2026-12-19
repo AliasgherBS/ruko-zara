@@ -32,14 +32,28 @@ const AVAILABLE: Provider[] = [
 if (!AVAILABLE.length) AVAILABLE.push("gateway");
 export const PROVIDER: Provider = AVAILABLE[0];
 
+// gpt-5-mini and gpt-5-nano were retired by OpenAI on Dec 11, 2026. Their listed replacements:
+// gpt-6.1-terra (for gpt-5-mini) and gpt-6-luna (for gpt-5-nano). To keep cost low, only the two
+// steps that decide quality (pulling facts out, finding the catches) use terra; the rest use luna.
+const OPENAI_BY_STAGE: Record<string, string> = { Extract: "gpt-6.1-terra", Analyse: "gpt-6.1-terra" };
 const DEFAULTS: Record<Provider, [string, string]> = {
-  openai: ["gpt-5-mini", "gpt-5-nano"],
+  openai: ["gpt-6-luna", "gpt-6-luna"],
   openrouter: ["openai/gpt-5-mini", "google/gemini-2.5-flash"],
   gateway: ["google/gemini-3-flash", "openai/gpt-5-mini"],
 };
-export const PRIMARY_MODEL = process.env.RZ_MODEL || DEFAULTS[PROVIDER][0];
 const FALLBACK_PROVIDER: Provider = AVAILABLE[1] ?? PROVIDER;
-export const FALLBACK_MODEL = process.env.RZ_FALLBACK_MODEL || (FALLBACK_PROVIDER === PROVIDER ? DEFAULTS[PROVIDER][1] : DEFAULTS[FALLBACK_PROVIDER][0]);
+/** RZ_MODEL / RZ_FALLBACK_MODEL in the environment override everything. */
+export function modelFor(stage: string, last: boolean): { provider: Provider; model: string } {
+  if (last) {
+    const model = process.env.RZ_FALLBACK_MODEL
+      || (FALLBACK_PROVIDER === PROVIDER ? (PROVIDER === "openai" ? "gpt-6-luna" : DEFAULTS[PROVIDER][1]) : DEFAULTS[FALLBACK_PROVIDER][0]);
+    return { provider: FALLBACK_PROVIDER, model };
+  }
+  const model = process.env.RZ_MODEL || (PROVIDER === "openai" ? OPENAI_BY_STAGE[stage] ?? DEFAULTS.openai[0] : DEFAULTS[PROVIDER][0]);
+  return { provider: PROVIDER, model };
+}
+export const PRIMARY_MODEL = modelFor("Extract", false).model;
+export const FALLBACK_MODEL = modelFor("Extract", true).model;
 
 let openai: ReturnType<typeof createOpenAI> | null = null;
 let openrouter: ReturnType<typeof createOpenAI> | null = null;
@@ -57,16 +71,19 @@ const MAX_OUT: Record<string, number> = { Classify: 1500, Extract: 8000, Analyse
 export const gatewayAdapter: ModelAdapter = {
   async complete({ model, system, user, schema, temperature, stage, provider }) {
     const p = (provider ?? PROVIDER) as Provider;
-    const isReasoning = /gpt-5|o\d/.test(model);
+    const isReasoning = /gpt-[5-9]|(^|\/)o\d/.test(model);
+    // gpt-6 family takes "none"; gpt-5 family took "minimal".
+    const effort = /gpt-[6-9]/.test(model) ? "none" : "minimal";
+    const sampling = !isReasoning || effort === "none";
     const res = await generateObject({
       model: resolve(p, model),
       schema,
       system,
       messages: [{ role: "user", content: user as never }],
-      temperature: isReasoning ? undefined : temperature,
+      temperature: sampling ? temperature : undefined,
       maxOutputTokens: MAX_OUT[stage] ?? 6000,
-      providerOptions: isReasoning && p === "openai" ? { openai: { reasoningEffort: "minimal" } }
-        : isReasoning && p === "openrouter" ? { openrouter: { reasoning: { effort: "minimal" } } } : undefined,
+      providerOptions: isReasoning && p === "openai" ? { openai: { reasoningEffort: effort } }
+        : isReasoning && p === "openrouter" ? { openrouter: { reasoning: { effort } } } : undefined,
       maxRetries: 1,
     });
     return {
@@ -102,11 +119,11 @@ export async function callStage<T>(
   maxTries = 3,
 ): Promise<T> {
   let err: string | null = null;
+  let skipToFallback = false;
   for (let i = 0; i < maxTries; i++) {
     // last attempt goes to the second provider, in case the first is rate-limited or down
     const last = i === maxTries - 1;
-    const model = last ? FALLBACK_MODEL : PRIMARY_MODEL;
-    const provider = last ? FALLBACK_PROVIDER : PROVIDER;
+    const { model, provider } = modelFor(args.stage, last || skipToFallback);
     const user =
       err && typeof args.user === "string"
         ? `${args.user}\n\nPrevious reply failed validation:\n${err}\nJSON only.`
@@ -121,6 +138,8 @@ export async function callStage<T>(
     } catch (e) {
       err = formatIssues(e);
       console.error(`[${args.stage}] ${provider}/${model} try ${i + 1}: ${err.slice(0, 300)}`); // provider error only, never document text
+      // A retired or unknown model won't work on a second try: go straight to the backup.
+      if (/deprecated|does not exist|model_not_found|not found|no longer available/i.test(err)) skipToFallback = true;
       log({ stage: args.stage, model: `${provider}/${model}`, attempt: i + 1, inputTokens: 0, outputTokens: 0, latencyMs: Date.now() - t0, ok: false, error: err });
     }
   }

@@ -65,7 +65,7 @@ The server picks a provider from its environment variables, in this order:
 
 | Variable | Provider | Default models |
 |---|---|---|
-| `OPENAI_API_KEY` | OpenAI | gpt-5-mini, falling back to gpt-5-nano |
+| `OPENAI_API_KEY` | OpenAI | gpt-6.1-terra for Extract and Analyse, gpt-6-luna for the rest (reasoning effort none) |
 | `OPENROUTER_API_KEY` | OpenRouter | openai/gpt-5-mini, falling back to google/gemini-2.5-flash |
 | neither | Vercel AI Gateway | google/gemini-3-flash, falling back to openai/gpt-5-mini |
 
