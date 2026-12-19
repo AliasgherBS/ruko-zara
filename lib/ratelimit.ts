@@ -12,3 +12,15 @@ export function allow(key: string, max: number, windowMs: number): boolean {
 export function clientKey(req: Request): string {
   return (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
 }
+
+// A whole-app daily ceiling, so a shared link can't drain a small API balance.
+let day = "";
+let used = 0;
+export function underDailyCap(cost = 1): boolean {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== day) { day = today; used = 0; }
+  const cap = Number(process.env.RZ_DAILY_LIMIT || 60);
+  if (used + cost > cap) return false;
+  used += cost;
+  return true;
+}

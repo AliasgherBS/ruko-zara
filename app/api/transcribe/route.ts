@@ -2,7 +2,7 @@ import "@/lib/server";
 import { callStage } from "@/lib/model";
 import { TRANSCRIBE_SYSTEM } from "@/lib/prompts";
 import { TranscribeSchema } from "@/lib/schemas";
-import { allow, clientKey } from "@/lib/ratelimit";
+import { allow, clientKey, underDailyCap } from "@/lib/ratelimit";
 import type { RunLog } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -11,6 +11,7 @@ export const maxDuration = 120;
 // Normalise for images: the multimodal model reads the picture into text,
 // which then becomes the grounding substrate for every quote.
 export async function POST(req: Request) {
+  if (!underDailyCap(1)) return Response.json({ error: "Ruko Zara has reached today's limit. Please try again tomorrow, or paste the text instead." }, { status: 429 });
   if (!allow("t:" + clientKey(req), 30, 60 * 60 * 1000)) return Response.json({ error: "Too many images in the last hour." }, { status: 429 });
   const body = await req.json().catch(() => null) as { images?: string[] } | null;
   const images = (body?.images ?? []).slice(0, 6);

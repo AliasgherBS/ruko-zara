@@ -9,6 +9,7 @@
     "test": "node --test --experimental-strip-types tests/*.test.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.141",
     "ai": "^7.1.15",
     "next": "^16.5.3",
     "pdfjs-dist": "^6.5.438",

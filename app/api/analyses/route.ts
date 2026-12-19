@@ -1,6 +1,6 @@
 import "@/lib/server";
 import { runPipeline, type PipelineInput } from "@/lib/pipeline";
-import { allow, clientKey } from "@/lib/ratelimit";
+import { allow, clientKey, underDailyCap } from "@/lib/ratelimit";
 import type { StreamEvent } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -10,6 +10,7 @@ export const maxDuration = 300;
 // as newline-delimited JSON. Nothing is stored on the server: the report comes
 // back to the browser, which keeps it on the user's device.
 export async function POST(req: Request) {
+  if (!underDailyCap(1)) return Response.json({ error: "Ruko Zara has reached today's limit of reviews. Please try again tomorrow." }, { status: 429 });
   if (!allow(clientKey(req), 12, 60 * 60 * 1000)) {
     return Response.json({ error: "You've run a lot of reviews in the last hour. Try again a little later." }, { status: 429 });
   }

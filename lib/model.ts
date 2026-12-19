@@ -1,4 +1,5 @@
-import { generateObject } from "ai";
+import { generateObject, type LanguageModel } from "ai";
+import { createOpenAI } from "@ai-sdk/openai";
 import type { z } from "zod";
 import type { RunLog } from "./types";
 
@@ -19,18 +20,43 @@ export interface ModelAdapter {
   complete<T>(args: CompleteArgs<T> & { model: string }): Promise<{ data: unknown; inputTokens: number; outputTokens: number }>;
 }
 
-export const PRIMARY_MODEL = process.env.RZ_MODEL || "google/gemini-3-flash";
-export const FALLBACK_MODEL = process.env.RZ_FALLBACK_MODEL || "openai/gpt-5-mini";
+// Provider order: your own OpenAI key, then an OpenRouter key, then the Vercel AI Gateway.
+// Keys are read from the server environment only and never sent to the browser.
+type Provider = "openai" | "openrouter" | "gateway";
+export const PROVIDER: Provider = process.env.OPENAI_API_KEY ? "openai" : process.env.OPENROUTER_API_KEY ? "openrouter" : "gateway";
+
+const DEFAULTS: Record<Provider, [string, string]> = {
+  openai: ["gpt-5-mini", "gpt-5-nano"],
+  openrouter: ["openai/gpt-5-mini", "google/gemini-2.5-flash"],
+  gateway: ["google/gemini-3-flash", "openai/gpt-5-mini"],
+};
+export const PRIMARY_MODEL = process.env.RZ_MODEL || DEFAULTS[PROVIDER][0];
+export const FALLBACK_MODEL = process.env.RZ_FALLBACK_MODEL || DEFAULTS[PROVIDER][1];
+
+let openai: ReturnType<typeof createOpenAI> | null = null;
+let openrouter: ReturnType<typeof createOpenAI> | null = null;
+function resolve(model: string): LanguageModel {
+  if (PROVIDER === "openai") return (openai ??= createOpenAI({ apiKey: process.env.OPENAI_API_KEY }))(model);
+  if (PROVIDER === "openrouter") {
+    return (openrouter ??= createOpenAI({ apiKey: process.env.OPENROUTER_API_KEY, baseURL: "https://openrouter.ai/api/v1", name: "openrouter" })).chat(model);
+  }
+  return model; // AI Gateway model id
+}
+
+// Output caps keep every call cheap even if a model rambles.
+const MAX_OUT: Record<string, number> = { Classify: 300, Extract: 5000, Analyse: 3500, Verify: 2500, Ask: 800, Normalise: 6000 };
 
 export const gatewayAdapter: ModelAdapter = {
-  async complete({ model, system, user, schema, temperature }) {
-    const content = typeof user === "string" ? user : user;
+  async complete({ model, system, user, schema, temperature, stage }) {
+    const isReasoning = /gpt-5|o\d/.test(model);
     const res = await generateObject({
-      model,
+      model: resolve(model),
       schema,
       system,
-      messages: [{ role: "user", content: content as never }],
-      temperature,
+      messages: [{ role: "user", content: user as never }],
+      temperature: isReasoning ? undefined : temperature,
+      maxOutputTokens: MAX_OUT[stage] ?? 3000,
+      providerOptions: isReasoning && PROVIDER !== "gateway" ? { openai: { reasoningEffort: "minimal" } } : undefined,
       maxRetries: 1,
     });
     return {

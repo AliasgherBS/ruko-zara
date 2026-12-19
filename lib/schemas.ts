@@ -12,9 +12,9 @@ export const ExtractSchema = z.object({
     status: z.enum(["present", "not_stated", "unreadable"]),
     valueRaw: z.string().nullable(),
     quote: z.string().nullable(),
-    page: z.number().int().nullable(),
+    page: z.number().nullable(),
     location: z.string().nullable(),
-    confidence: z.number().min(0).max(1),
+    confidence: z.number(),
   })),
 });
 
@@ -25,8 +25,8 @@ export const AnalyseSchema = z.object({
     title: z.string(),
     explanation: z.string(),
     severity: z.enum(["low", "medium", "high"]),
-    confidence: z.number().min(0).max(1),
-    factIds: z.array(z.string()).min(1),
+    confidence: z.number(),
+    factIds: z.array(z.string()),
   })),
 });
 

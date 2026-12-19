@@ -3,7 +3,7 @@ import { callStage } from "@/lib/model";
 import { ASK_SYSTEM } from "@/lib/prompts";
 import { AskSchema } from "@/lib/schemas";
 import { calibrate } from "@/lib/language";
-import { allow, clientKey } from "@/lib/ratelimit";
+import { allow, clientKey, underDailyCap } from "@/lib/ratelimit";
 import type { Fact, Finding } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -11,6 +11,7 @@ export const maxDuration = 60;
 
 // Ask about the evidence. Answers only from the report's stored, grounded facts.
 export async function POST(req: Request) {
+  if (!underDailyCap(0.25)) return Response.json({ error: "Ruko Zara has reached today's limit. Please try again tomorrow." }, { status: 429 });
   if (!allow("a:" + clientKey(req), 40, 60 * 60 * 1000)) return Response.json({ error: "Too many questions in the last hour." }, { status: 429 });
   const body = await req.json().catch(() => null) as { question?: string; facts?: Fact[]; findings?: Finding[] } | null;
   const question = String(body?.question ?? "").slice(0, 400).trim();
