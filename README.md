@@ -54,7 +54,7 @@ The server picks a provider from its environment variables, in this order:
 | `OPENROUTER_API_KEY` | OpenRouter | openai/gpt-5-mini, falling back to google/gemini-2.5-flash |
 | neither | Vercel AI Gateway | google/gemini-3-flash, falling back to openai/gpt-5-mini |
 
-Override with `RZ_MODEL` and `RZ_FALLBACK_MODEL`. Every call has an output-token cap, and `RZ_DAILY_LIMIT` (default 60) caps reviews per day so a shared link can't drain a small balance. Keys stay on the server and are never sent to the browser.
+Override with `RZ_MODEL` and `RZ_FALLBACK_MODEL`. Every call has an output-token cap, and `RZ_DAILY_LIMIT` (default 40) caps reviews per day so a shared link can't drain a small balance. Keys stay on the server and are never sent to the browser.
 
 ## Samples
 

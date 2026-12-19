@@ -19,7 +19,7 @@ let used = 0;
 export function underDailyCap(cost = 1): boolean {
   const today = new Date().toISOString().slice(0, 10);
   if (today !== day) { day = today; used = 0; }
-  const cap = Number(process.env.RZ_DAILY_LIMIT || 60);
+  const cap = Number(process.env.RZ_DAILY_LIMIT || 40);
   if (used + cost > cap) return false;
   used += cost;
   return true;
