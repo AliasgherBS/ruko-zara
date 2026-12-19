@@ -1,6 +1,18 @@
+# Dependencies and build output
 node_modules
 .next
-.vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# Vercel
+.vercel
+
+# Secrets: never commit these
 .env*
+
+# Local-only working material, kept beside the code but off the public repo:
+#   TRANSCRIPT.md              the build conversation
+#   ideas-register-and-briefs.md  candid strategy notes on other ideas
+#   media/                     the promo reel and other heavy assets
+#   archive/                   the pre-move code snapshot and rendered images
+local/

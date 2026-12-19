@@ -54,10 +54,16 @@ Model calls go through one adapter (`lib/model.ts`) with a validate-and-retry lo
 
 ```bash
 npm install
-npm run dev        # needs AI Gateway access (deployed on Vercel, or AI_GATEWAY_API_KEY locally)
+npx vercel link                 # pick the team, then the ruko-zara project
+npx vercel env pull .env.local  # writes OPENAI_API_KEY and OPENROUTER_API_KEY locally
+npm run dev                     # http://localhost:3000
 RZ_FIXTURES=1 npm run dev   # local UI work with canned replies for the bundled sample letter only
 npm test           # grounding and parsing tests
+npm run build      # before pushing
 ```
+
+Any one of the keys in the table below is enough. Without the Vercel CLI, copy `.env.example`
+to `.env.local` and paste a key in yourself. `RZ_FIXTURES=1` needs no key at all.
 
 ### Model keys
 
