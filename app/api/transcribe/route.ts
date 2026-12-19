@@ -20,7 +20,9 @@ export async function POST(req: Request) {
       const r = await callStage({
         stage: "Normalise", system: TRANSCRIBE_SYSTEM, schema: TranscribeSchema, temperature: 0,
         user: [{ type: "text", text: `Transcribe page ${i + 1}.` }, { type: "image", image: img }],
-      }, () => {});
+        // Counts only, never the page text: reading a picture is the priciest call
+        // in the app and the only one whose cost scales with what the user sends.
+      }, (log) => console.log(`[transcribe] page=${i + 1} model=${log.model} in=${log.inputTokens} out=${log.outputTokens} ms=${log.latencyMs} ok=${log.ok}`));
       return { page: i + 1, text: r.readable ? r.text.slice(0, 20_000) : "" };
     })));
     return Response.json({ pages });
