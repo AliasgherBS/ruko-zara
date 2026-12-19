@@ -283,17 +283,35 @@ Commits, oldest first: `58d710e` grounding and pipeline · `7d05dfd` upload, pro
 1. Submit on the Banao dashboard before 10 PM (section 9). It's Ali's step, because it needs the team code.
 2. Optional but weighted by judges: a 60-second demo video, and the daily vlog clips.
 
-**Not yet tested after the model switch:**
-3. Photo and scanned-PDF reading (`/api/transcribe`) now runs on gpt-6-luna. Try a phone photo of a page.
-4. Compare (two documents at once) on the new models.
+**Tested on the new models (Dec 20, live, in a browser):**
+3. ~~Photo and scanned-PDF reading.~~ Done. A tilted, warm, slightly blurred photo of page 1 of the
+   sample offer was read correctly (employer, role, PKR 150,000/month, yearly figure computed), and the
+   report carried the "read from an image, double-check numbers against the original" banner.
+4. ~~Compare (two documents at once).~~ Done. The sample offer against a second, invented offer gave a
+   13-row side-by-side with differing rows highlighted, gaps in orange, and 33 quotes matched.
 
 **Known gaps and small issues:**
 5. Rate limits are in memory per server instance. For a firm limit, add a Vercel Firewall rate-limit rule on `/api/*` (Vercel → ruko-zara → Firewall). Claude's attempt was refused by Vercel's API. Upstash Redis or Vercel KV would also work.
-6. `generateObject` is deprecated in AI SDK v7 (warning in the logs). Move to `generateText` with an `output` setting.
-7. On the backup provider, `openai/gpt-5-mini` still answers through OpenRouter today but was retired at OpenAI, so it could disappear. Consider switching the backup to `google/gemini-2.5-flash` first.
+6. **Still open, and first in the queue.** `generateObject` is deprecated in AI SDK v7. The move to
+   `generateText` with `output: Output.object({ schema })` was written and type-checked on Dec 20, then
+   reverted unshipped: `OPENAI_API_KEY` and `OPENROUTER_API_KEY` exist only in Vercel's **Production**
+   environment, so a preview deploy falls back to AI Gateway and fails, and `vercel env pull` writes
+   `[SENSITIVE]` placeholders rather than the real values. There was no way to prove the new call works
+   against either provider before production, and judging was hours away. To finish it: add the two keys
+   to the Preview environment, redeploy a preview, run both samples there, then ship. See the note in
+   `lib/model.ts`.
+7. ~~Backup provider led with the retired `openai/gpt-5-mini`.~~ Fixed Dec 20: the OpenRouter backup now
+   leads with `google/gemini-2.5-flash`, with gpt-5-mini kept as the last resort.
 8. The same idea can show up as both a risk and a gap. A de-duplication rule covers the exact case; looser repeats still slip through sometimes.
-9. Severity is sometimes mild for scam-like messages (everything "medium"), because the verifier tones down claims the quote doesn't prove. Tuning the message checklist and analyst prompt would help.
-10. The README's "Run it" section still says local runs need AI Gateway. With `.env.local` from `vercel env pull`, `npm run dev` uses your OpenAI key. Worth correcting.
+9. ~~Severity was mild for scam-like messages (everything "medium").~~ Fixed Dec 20. The Verifier was
+   demanding that the document prove its own consequence, so it toned down true findings. It now judges
+   only whether the document says what the finding claims, and the Analyst rates identity, passcode,
+   account and up-front-fee requests in a message as high. The sample message went from 2 flags, all
+   medium, to 4 flags with 3 high, and every finding now passes the verifier cleanly.
+10. ~~README's "Run it" said local runs need AI Gateway.~~ Fixed Dec 20.
+10a. The Analyst and Verifier were leaking their own prompt wording into the report ("the supplied facts
+   do not state notice during probation"). Fixed Dec 20: all three prompts now forbid describing the
+   input and require naming the document instead. Worth re-checking if you rewrite a prompt.
 
 **Ideas for after the hackathon:**
 11. Accounts with shareable report links, which would need a database such as Postgres on Neon or Supabase.
@@ -316,11 +334,36 @@ Commits, oldest first: `58d710e` grounding and pipeline · `7d05dfd` upload, pro
 
 ## 9. Banao Express submission
 
-Rules (from Team Banao's mail of Dec 14): the build ran Thu Dec 17 10 PM to Sun Dec 20 10 PM Pakistan time, and the dashboard locks at 10 PM Sunday. Required: a name, a one-line description and a live link, with the code in a new public repo. Optional: repo link, demo video, notes. A saved draft with a name, a line and a link is handed in automatically at the close. Judging: Execution 30, Problem and market 20, Originality 20, Design 20, Potential 10.
+Read from the live team dashboard on Dec 20 (team **Aalo'es**, ticket **No. 0146**, seat **Coach 146**,
+members Aliasghar Huzaifa and Alefiyah Aliasghar). Sign in at
+https://www.banao.pk/express/team/ — the team code is on that page under "Sign out".
 
-Fields to paste:
-- **Name:** Ruko Zara
-- **One line:** Read it before you say yes: paste a job offer, bill or forwarded message, and Ruko Zara shows what's risky, what's missing and what to ask, with the exact line behind every flag.
-- **Live link:** https://ruko-zara-psi.vercel.app
-- **Repo:** https://github.com/AliasgherBS/ruko-zara
-- **Notes:** No login needed. Press "Try a job offer" or "Try a sketchy message" to see a full review in about 30 seconds.
+**Save** keeps a draft; **Submit** hands it to the judges and puts the app on your coach's window on the
+public train at https://banao.pk/express. Either can be changed until Sun 20 Dec, 10 PM PKT; at the
+close, a saved draft with a name, a line and a link is submitted for you. 265 teams are entered.
+
+The form, field by field. Three are required:
+
+| Field | Required | What to paste |
+|---|---|---|
+| App name | yes | `Ruko Zara` |
+| Live link | yes | `https://ruko-zara-psi.vercel.app` |
+| In one line | yes | `Paste a job offer, bill or forwarded message, and Ruko Zara shows what is risky, what is missing and what to ask, with the exact line from your document behind every flag.` |
+| Screenshot | no | `local/media/banao-coach-screenshot-1600x1000.png`. Must be landscape; 1600 × 1000 is the stated best size. The TOP of it is what shows in the coach window, so the report header leads. |
+| Demo video | no | 2 to 3 minutes, shorter is better. It plays on the team's screen on the train, so it wants to be landscape. The existing vertical reel does not fit this slot well (see below). |
+| Code repository | no | `https://github.com/AliasgherBS/ruko-zara` — public, with history from Thu 17 Dec 10 PM. |
+| Who would pay for this, and how much? | no | Read for the "Shut up and take my money" category. The honest answer is not the job seeker: it is people who read documents repeatedly — freelancers on client contracts, SMEs on supplier agreements, property agents on society files. |
+| Notes for the judges | no | `No login needed. Press "Try a job offer" or "Try a sketchy message" for a full review in about 30 seconds. Every flag links to the exact line it came from — tap a page tag. Upload two offers at once to get a side-by-side.` |
+
+**Pics or it didn't happen** (separate box, lower down): three daily clips, 20 to 30 seconds each, filmed
+on a phone, no editing, posted to YouTube (Unlisted or Public, never Private), Instagram (a post or reel
+from a public account, not a story) or LinkedIn (set to Anyone), with the link pasted in. Day 1 was due
+Fri 18 Dec 10 PM and Day 2 Sat 19 Dec 10 PM, both now passed; **Day 3 is open until Sun 20 Dec, 10 PM**.
+Best vlog wins Rs 7,500, and the page says judges give the clips a lot of weight because they are proof
+the app was built inside the 72 hours.
+
+Judging: Execution 30, Problem and market 20, Originality 20, Design 20, Potential 10.
+
+Before submitting, the dashboard asks you to open the live link in a private window and on a phone. Both
+were checked on Dec 20: a fresh browser with no stored reports works, and the phone layout holds at
+375 px with no sideways scroll.
