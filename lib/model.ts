@@ -36,11 +36,15 @@ export const PROVIDER: Provider = AVAILABLE[0];
 // gpt-6.1-terra (for gpt-5-mini) and gpt-6-luna (for gpt-5-nano). To keep cost low, only the two
 // steps that decide quality (pulling facts out, finding the catches) use terra; the rest use luna.
 const OPENAI_BY_STAGE: Record<string, string> = { Extract: "gpt-6.1-terra", Analyse: "gpt-6.1-terra" };
-// OpenRouter still serves openai/gpt-5-mini, but OpenAI retired it, so it could stop
-// answering without notice. The backup leads with gemini-2.5-flash, which is current.
+// The last attempt of every stage goes here, so a wrong id silently costs the whole
+// safety net. Both of these were confirmed by a real call on Dec 20: gemini-3.5-flash is
+// served by Google, gpt-5-mini by Azure. Do not guess an id from another provider's
+// catalogue — "google/gemini-2.5-flash" sat here for a few hours and OpenRouter answers
+// it with "no longer available on OpenRouter: no provider serves this model", which made
+// every fallback fail. Check against https://openrouter.ai/api/v1/models before editing.
 const DEFAULTS: Record<Provider, [string, string]> = {
   openai: ["gpt-6-luna", "gpt-6-luna"],
-  openrouter: ["google/gemini-2.5-flash", "openai/gpt-5-mini"],
+  openrouter: ["google/gemini-3.5-flash", "openai/gpt-5-mini"],
   gateway: ["google/gemini-3-flash", "google/gemini-2.5-flash"],
 };
 const FALLBACK_PROVIDER: Provider = AVAILABLE[1] ?? PROVIDER;
