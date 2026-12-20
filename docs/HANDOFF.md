@@ -362,6 +362,30 @@ The form, field by field. Three are required:
 | Who would pay for this, and how much? | no | Read for the "Shut up and take my money" category. The honest answer is not the job seeker: it is people who read documents repeatedly — freelancers on client contracts, SMEs on supplier agreements, property agents on society files. |
 | Notes for the judges | no | `No login needed. Press "Try a job offer", "Try a sketchy message" or "Compare two offers" for a full review in about 30 seconds. Every flag links to the exact line it came from — tap a page tag. Nothing is stored on our side: PDFs are read in your browser and reports stay on your device.` |
 
+### The second entry: Picksy
+
+Same form, filled again with **+ Add a second app**. Verified live on Dec 20: the store is real
+(`/api/health` returns `"store":"upstash"`), and a user-created pick survives across function
+instances — an owner's tab, open and never reloaded, picked up a visitor's vote on its own.
+
+| Field | Required | What to paste |
+|---|---|---|
+| App name | yes | `Picksy` |
+| Live link | yes | `https://picksy-amber.vercel.app` |
+| In one line | yes | `Photograph the things you are choosing between, send one link, and everyone taps the one they like — no account, no app, and the answers arrive while you are still standing in the shop.` |
+| Screenshot | no | None prepared. The share page `/s/picksydemo` shoots well: photos, prices and vote counts in one frame. Landscape, 1600 × 1000. |
+| Demo video | no | Same slot as Ruko Zara's: landscape, 2 to 3 minutes. |
+| Code repository | no | `https://github.com/AliasgherBS/picksy` — public, scanned clean of keys across all 41 commits. |
+| Who would pay for this, and how much? | no | Not the one-off shopper. People who decide with others repeatedly: families furnishing a home, small retailers choosing stock, event and wedding planners showing vendor options, interior designers putting choices to a client. |
+| Notes for the judges | no | `No login needed. On the home page, press "look at one that is already running" for a live board with votes and reasons already in it — or snap two photos and send yourself a link. Anyone with the link can vote; nobody needs an account.` |
+
+**Where its Originality marks are.** Group polls exist; the rubric allows "a new idea, **or clearly
+better than existing options**", and that is the claim to make. It is better for the shop case
+specifically: photos of the actual things rather than typed names, the price beside each one, voice
+instead of typing while your hands are full, and no account for the people voting. A judge who opens
+the demo link sees all of that on the first screen without reading a word of the write-up — which is
+worth more than any sentence arguing for it.
+
 **Pics or it didn't happen** (separate box, lower down): three daily clips, 20 to 30 seconds each, filmed
 on a phone, no editing, posted to YouTube (Unlisted or Public, never Private), Instagram (a post or reel
 from a public account, not a story) or LinkedIn (set to Anyone), with the link pasted in. Day 1 was due
