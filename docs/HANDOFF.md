@@ -342,6 +342,13 @@ https://www.banao.pk/express/team/ — the team code is on that page under "Sign
 public train at https://banao.pk/express. Either can be changed until Sun 20 Dec, 10 PM PKT; at the
 close, a saved draft with a name, a line and a link is submitted for you. 265 teams are entered.
 
+**Two apps go in.** The rules allow up to 2 per team (`docs/banao/rules-and-regulations.md`, line 26), and
+Ruko Zara is one. The second is **Picksy** — https://picksy-amber.vercel.app — decided Dec 20 by scoring
+all five apps on idea merit against the rubric. What settled it: Problem and market (20) plus Potential
+(10) outweigh Originality (20), which caps any app that doesn't solve a real problem. That put Picksy
+(77) ahead of One of Us Is AI (74) despite the latter scoring highest of the five on Originality.
+Ruko Zara scored 84. Not entered: One of Us Is AI, Roast My, Ugaao.
+
 The form, field by field. Three are required:
 
 | Field | Required | What to paste |
